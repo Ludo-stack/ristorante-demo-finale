@@ -34,6 +34,88 @@ const DISH_IMGS = {
 };
 
 
+// ========== FAVORITES CONTEXT ==========
+const FavCtx = createContext();
+const useFav = () => useContext(FavCtx);
+function FavProvider({ children }) {
+  const [favs, setFavs] = useState(() => { try { return JSON.parse(localStorage.getItem("terra_favs")||"[]"); } catch { return []; } });
+  useEffect(() => { try { localStorage.setItem("terra_favs", JSON.stringify(favs)); } catch {} }, [favs]);
+  const toggle = (name) => setFavs(p => p.includes(name) ? p.filter(x=>x!==name) : [...p, name]);
+  const isFav = (name) => favs.includes(name);
+  return <FavCtx.Provider value={{ favs, toggle, isFav }}>{children}</FavCtx.Provider>;
+}
+
+// ========== i18n ==========
+const LangCtx = createContext();
+const useLang = () => useContext(LangCtx);
+const T = {
+  it: {
+    home:"Home", menu:"Menu", profile:"Profilo", cart:"Carrello", reserve:"Prenota", contacts:"Contatti",
+    todayWe:"Oggi Consigliamo", daily:"DAILY", reviews:"Cosa Dicono di Noi", garden:"Dal Nostro Giardino",
+    events:"Eventi Speciali", menuTitle:"Il Nostro Menu", menuSub:"Ingredienti freschi, ricette della tradizione",
+    search:"Cerca piatto o ingrediente...", noResults:"Nessun piatto trovato", add:"Aggiungi",
+    cartEmpty:"Il tuo carrello è vuoto", cartEmptySub:"Esplora il menu per aggiungere i tuoi piatti preferiti",
+    goMenu:"Vai al Menu", orderConfirmed:"Ordine Confermato!", sentToKitchen:"inviato alla cucina",
+    estTime:"Tempo stimato", backHome:"Torna alla Home", orderAgain:"Ordina Ancora",
+    confirmOrder:"Conferma Ordine", cancel:"Annulla", orderNow:"Ordina Ora",
+    confirmQ:"Confermi l'ordine?", items:"articoli", subtotal:"Subtotale",
+    total:"Totale", tip:"Mancia", service:"Servizio", person:"persona", people:"persone",
+    orderSummary:"Riepilogo Ordine", kitchenNotes:"Note per la cucina", payMethod:"Metodo di Pagamento",
+    cashTable:"Contanti al Tavolo", creditCard:"Carta di Credito/Debito", applePay:"Apple Pay", googlePay:"Google Pay",
+    cashPayment:"Il pagamento avverrà al tavolo", cardPayment:"Pagamento con carta al momento della conferma",
+    applePayment:"Pagamento tramite Apple Pay", googlePayment:"Pagamento tramite Google Pay",
+    received:"Ricevuto", preparing:"In preparazione", ready:"Pronto", served:"Servito",
+    winePairing:"Abbinamento Vino", close:"Chiudi",
+    favEmpty:"Nessun preferito ancora", favTap:"Tocca il ♥ su un piatto per aggiungerlo",
+    lang:"Lingua", langValue:"Italiano",
+    reserveTitle:"Prenota un Tavolo", reserveSub:"Scegli data, orario e numero di ospiti",
+  },
+  en: {
+    home:"Home", menu:"Menu", profile:"Profile", cart:"Cart", reserve:"Book", contacts:"Contacts",
+    todayWe:"Today We Recommend", daily:"DAILY", reviews:"What They Say About Us", garden:"From Our Garden",
+    events:"Special Events", menuTitle:"Our Menu", menuSub:"Fresh ingredients, traditional recipes",
+    search:"Search dish or ingredient...", noResults:"No dishes found", add:"Add",
+    cartEmpty:"Your cart is empty", cartEmptySub:"Browse the menu to add your favorite dishes",
+    goMenu:"Go to Menu", orderConfirmed:"Order Confirmed!", sentToKitchen:"sent to kitchen",
+    estTime:"Estimated time", backHome:"Back to Home", orderAgain:"Order Again",
+    confirmOrder:"Confirm Order", cancel:"Cancel", orderNow:"Order Now",
+    confirmQ:"Confirm your order?", items:"items", subtotal:"Subtotal",
+    total:"Total", tip:"Tip", service:"Service", person:"person", people:"people",
+    orderSummary:"Order Summary", kitchenNotes:"Kitchen notes", payMethod:"Payment Method",
+    cashTable:"Cash at Table", creditCard:"Credit/Debit Card", applePay:"Apple Pay", googlePay:"Google Pay",
+    cashPayment:"Payment at the table", cardPayment:"Card payment on confirmation",
+    applePayment:"Payment via Apple Pay", googlePayment:"Payment via Google Pay",
+    received:"Received", preparing:"Preparing", ready:"Ready", served:"Served",
+    winePairing:"Wine Pairing", close:"Close",
+    favEmpty:"No favorites yet", favTap:"Tap ♥ on a dish to add it",
+    lang:"Language", langValue:"English",
+    reserveTitle:"Book a Table", reserveSub:"Choose date, time and number of guests",
+  }
+};
+
+// ========== TOAST SYSTEM ==========
+const ToastCtx = createContext();
+const useToast = () => useContext(ToastCtx);
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const show = (msg, type="info") => {
+    const id = Date.now();
+    setToasts(p => [...p, { id, msg, type }]);
+    setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 3500);
+  };
+  return <ToastCtx.Provider value={{ show }}>
+    {children}
+    <div style={{ position:"fixed", top:16, left:"50%", transform:"translateX(-50%)", zIndex:500, display:"flex", flexDirection:"column", gap:8, maxWidth:360, width:"90%", pointerEvents:"none" }}>
+      {toasts.map(t => (
+        <div key={t.id} style={{ padding:"12px 18px", borderRadius:12, background:t.type==="success"?"#E8F5E9":t.type==="order"?"linear-gradient(135deg,#FFF8F0,#FFF)":"#FFF", boxShadow:"0 6px 24px rgba(0,0,0,0.15)", display:"flex", alignItems:"center", gap:10, animation:"fadeInUp .35s ease", border:`1px solid ${t.type==="success"?"#C8E6C9":t.type==="order"?"#F5E6D3":"#E0E0E0"}` }}>
+          <span style={{ fontSize:18 }}>{t.type==="success"?"✅":t.type==="order"?"👨‍🍳":"ℹ️"}</span>
+          <span style={{ fontSize:13, fontWeight:500, color:"#2C1810" }}>{t.msg}</span>
+        </div>
+      ))}
+    </div>
+  </ToastCtx.Provider>;
+}
+
 // ========== CART CONTEXT ==========
 const CartCtx = createContext();
 const useCart = () => useContext(CartCtx);
@@ -101,6 +183,17 @@ const serif = "'Playfair Display',Georgia,serif";
 const sans = "'Inter',system-ui,sans-serif";
 const R = { sm:12, md:16, lg:24, full:50 };
 
+// ========== ANIMATIONS ==========
+const animStyles = `
+@keyframes fadeInUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+@keyframes pulseAdd { 0% { transform:scale(1); } 40% { transform:scale(1.25); } 100% { transform:scale(1); } }
+@keyframes floatIn { from { opacity:0; transform:scale(0.92); } to { opacity:1; transform:scale(1); } }
+`;
+
+const FadeIn = ({ delay=0, children, style={} }) => (
+  <div style={{ animation:`fadeInUp 0.45s ease ${delay}s both`, ...style }}>{children}</div>
+);
+
 // ========== SHARED COMPONENTS ==========
 const Divider = () => (
   <div style={{ display:"flex", alignItems:"center", gap:12, margin:"22px 0" }}>
@@ -109,8 +202,8 @@ const Divider = () => (
     <div style={{ flex:1, height:1, background:`linear-gradient(90deg,transparent,${C.creamDk},transparent)` }}/>
   </div>
 );
-const Card = ({ accent, sage:sg, style, children }) => (
-  <div style={{ background:C.card, borderRadius:R.md, boxShadow:"0 2px 8px rgba(44,24,16,0.06)", padding:16, marginBottom:14, borderLeft:`3px solid ${accent?C.terra:sg?C.sage:"transparent"}`, ...style }}>{children}</div>
+const Card = ({ accent, sage:sg, style, children, onClick }) => (
+  <div onClick={onClick} style={{ background:C.card, borderRadius:R.md, boxShadow:"0 2px 10px rgba(44,24,16,0.07)", padding:16, marginBottom:14, borderLeft:`3px solid ${accent?C.terra:sg?C.sage:"transparent"}`, transition:"transform .2s, box-shadow .2s", ...style }}>{children}</div>
 );
 const STitle = ({ children, mt }) => (
   <h3 style={{ fontFamily:serif, fontSize:18, color:C.dk, marginTop:mt??24, marginBottom:12, fontWeight:600 }}>{children}</h3>
@@ -153,7 +246,7 @@ const Ico = {
   cart: (a) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={a?C.terra:C.muted} strokeWidth={a?2.2:1.8} strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>,
   cal: (a) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={a?C.terra:C.muted} strokeWidth={a?2.2:1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
   pin: (a) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={a?C.terra:C.muted} strokeWidth={a?2.2:1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>,
-  sm: (name, clr) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={clr||C.terra} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{name==="cal"?<><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>:name==="clock"?<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>:name==="users"?<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></>:name==="heart"?<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>:name==="msg"?<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>:name==="search"?<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>:name==="phone"?<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>:name==="mail"?<><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></>:name==="pin"?<><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></>:name==="edit"?<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>:name==="trash"?<><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>:name==="logout"?<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>:name==="check"?<><polyline points="20 6 9 17 4 12"/></>:null}</svg>,
+  sm: (name, clr) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={clr||C.terra} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{name==="cal"?<><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>:name==="clock"?<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>:name==="users"?<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></>:name==="heart"?<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>:name==="msg"?<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>:name==="search"?<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>:name==="phone"?<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>:name==="mail"?<><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></>:name==="pin"?<><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></>:name==="edit"?<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>:name==="trash"?<><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>:name==="logout"?<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>:name==="check"?<><polyline points="20 6 9 17 4 12"/></>:name==="cart"?<><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></>:null}</svg>,
 };
 
 // ========== DATA ==========
@@ -226,6 +319,166 @@ const tagColor = { V:{bg:"#E8F5E9",c:"#2E7D32"}, GF:{bg:"#FFF3E0",c:"#E65100"}, 
 const degustazione = [{name:"Menu Terra",desc:"5 portate con abbinamento vini",price:"€75/persona"},{name:"Menu Giardino",desc:"3 portate vegetariane stagionali",price:"€55/persona"}];
 const giftAmounts = [50,75,100,150];
 
+// Extra dish info (prep time, chef note, ingredients)
+const dishExtra = {
+  "Bruschetta della Casa":{prep:"8 min",note:"Il segreto è il pane toscano croccante e l'olio EVO nuovo.",ingr:["Pane toscano","Pomodoro San Marzano","Basilico","Olio EVO","Aglio"]},
+  "Tagliere di Formaggi":{prep:"5 min",note:"Selezioniamo ogni settimana i formaggi migliori dalle fattorie locali.",ingr:["Pecorino toscano","Gorgonzola DOP","Miele castagno","Confettura fichi"]},
+  "Panzanella Toscana":{prep:"15 min",note:"La ricetta originale della nonna — il pane deve essere del giorno prima.",ingr:["Pane raffermo","Pomodori","Cipolla rossa","Basilico","Cetriolo"]},
+  "Caprese di Bufala":{prep:"5 min",note:"Mozzarella fresca consegnata ogni mattina dalla Campania.",ingr:["Mozzarella di bufala","Pomodoro cuore di bue","Basilico","Olio EVO"]},
+  "Polpo alla Griglia":{prep:"45 min",note:"Cottura lenta a bassa temperatura, poi grigliato al momento.",ingr:["Polpo verace","Patate","Paprika affumicata","Olio EVO","Limone"]},
+  "Crostini Toscani":{prep:"20 min",note:"La ricetta tradizionale con fegatini — un antipasto che non passa mai di moda.",ingr:["Fegatini di pollo","Capperi","Pane toscano","Cipolla","Vin Santo"]},
+  "Pici al Ragù di Cinghiale":{prep:"6 ore",note:"Il ragù cuoce tutta la notte. I pici li tiriamo a mano ogni mattina.",ingr:["Farina","Uova","Cinghiale","Pomodoro","Rosmarino","Chianti"]},
+  "Ribollita":{prep:"2 ore",note:"Più riposa, più è buona — per questo la prepariamo il giorno prima.",ingr:["Cavolo nero","Fagioli cannellini","Pane raffermo","Pomodoro","Carota"]},
+  "Pappardelle al Tartufo":{prep:"25 min",note:"Il tartufo nero viene dall'alta Val di Merse, raccolto ogni settimana.",ingr:["Farina","Uova","Tartufo nero","Burro di malga","Parmigiano"]},
+  "Risotto ai Frutti di Mare":{prep:"30 min",note:"Il pesce arriva fresco ogni giorno dal mercato di Viareggio.",ingr:["Riso Carnaroli","Gamberi","Cozze","Vongole","Zafferano"]},
+  "Gnudi Ricotta e Spinaci":{prep:"20 min",note:"Delicati come una nuvola — il segreto è la ricotta freschissima.",ingr:["Ricotta","Spinaci","Burro","Salvia","Pecorino"]},
+  "Bistecca alla Fiorentina":{prep:"12 min",note:"Solo Chianina con 45 giorni di frollatura. Cotta sulla brace di quercia.",ingr:["Bistecca Chianina 1.2kg","Sale grosso","Olio EVO","Rosmarino"]},
+  "Branzino al Forno":{prep:"35 min",note:"Intero al forno con erbe del nostro giardino.",ingr:["Branzino intero","Patate","Olive taggiasche","Capperi","Limone"]},
+  "Pollo alla Cacciatora":{prep:"1 ora",note:"Pollo ruspante delle colline senesi, ricetta della mamma dello chef.",ingr:["Pollo ruspante","Pomodoro","Olive","Rosmarino","Vino bianco"]},
+  "Agnello Scottadito":{prep:"15 min",note:"Scottadito perché si mangiano con le mani, ancora calde.",ingr:["Costolette d'agnello","Erbe aromatiche","Gremolata","Olio EVO"]},
+  "Panna Cotta":{prep:"4 ore",note:"La vaniglia viene dal Madagascar, la facciamo riposare tutta la notte.",ingr:["Panna fresca","Vaniglia","Zucchero","Frutti di bosco"]},
+  "Tiramisù della Casa":{prep:"6 ore",note:"La ricetta segreta del nostro chef pasticcere. Riposa 6 ore in frigo.",ingr:["Mascarpone","Savoiardi","Caffè espresso","Uova","Cacao amaro"]},
+  "Tortino al Cioccolato":{prep:"18 min",note:"Il cuore deve restare fondente — questione di secondi!",ingr:["Cioccolato fondente 70%","Burro","Uova","Zucchero","Farina"]},
+  "Sorbetto al Limone":{prep:"3 ore",note:"Limoni di Sorrento, senza latte né uova — puro e rinfrescante.",ingr:["Limoni di Sorrento","Zucchero","Acqua"]},
+};
+
+// ========== DISH SUGGESTIONS MAP (fixed per dish) ==========
+// Logic: always suggest complementary courses — never the same category
+// Antipasto → primo + secondo + dolce | Primo → antipasto + secondo + dolce
+// Secondo → antipasto + primo + dolce | Dolce → antipasto + primo + secondo
+// Bevande/Vini → best food pairings across categories
+const dishSuggMap = {
+  // ANTIPASTI → primo, secondo, dolce
+  "Bruschetta della Casa":["Pici al Ragù di Cinghiale","Bistecca alla Fiorentina","Tiramisù della Casa"],
+  "Tagliere di Formaggi":["Pappardelle al Tartufo","Agnello Scottadito","Panna Cotta"],
+  "Panzanella Toscana":["Gnudi Ricotta e Spinaci","Pollo alla Cacciatora","Sorbetto al Limone"],
+  "Caprese di Bufala":["Risotto ai Frutti di Mare","Branzino al Forno","Panna Cotta"],
+  "Polpo alla Griglia":["Risotto ai Frutti di Mare","Branzino al Forno","Sorbetto al Limone"],
+  "Crostini Toscani":["Pici al Ragù di Cinghiale","Pollo alla Cacciatora","Tortino al Cioccolato"],
+  // PRIMI → antipasto, secondo, dolce
+  "Pici al Ragù di Cinghiale":["Bruschetta della Casa","Bistecca alla Fiorentina","Tiramisù della Casa"],
+  "Ribollita":["Crostini Toscani","Pollo alla Cacciatora","Panna Cotta"],
+  "Pappardelle al Tartufo":["Tagliere di Formaggi","Agnello Scottadito","Tortino al Cioccolato"],
+  "Risotto ai Frutti di Mare":["Polpo alla Griglia","Branzino al Forno","Sorbetto al Limone"],
+  "Gnudi Ricotta e Spinaci":["Caprese di Bufala","Pollo alla Cacciatora","Panna Cotta"],
+  // SECONDI → antipasto, primo, dolce
+  "Bistecca alla Fiorentina":["Bruschetta della Casa","Pici al Ragù di Cinghiale","Tiramisù della Casa"],
+  "Branzino al Forno":["Caprese di Bufala","Risotto ai Frutti di Mare","Sorbetto al Limone"],
+  "Pollo alla Cacciatora":["Crostini Toscani","Ribollita","Tortino al Cioccolato"],
+  "Agnello Scottadito":["Tagliere di Formaggi","Pappardelle al Tartufo","Panna Cotta"],
+  // DOLCI → antipasto, primo, secondo
+  "Panna Cotta":["Caprese di Bufala","Gnudi Ricotta e Spinaci","Agnello Scottadito"],
+  "Tiramisù della Casa":["Bruschetta della Casa","Pici al Ragù di Cinghiale","Bistecca alla Fiorentina"],
+  "Tortino al Cioccolato":["Crostini Toscani","Pappardelle al Tartufo","Pollo alla Cacciatora"],
+  "Sorbetto al Limone":["Polpo alla Griglia","Risotto ai Frutti di Mare","Branzino al Forno"],
+  // BEVANDE → antipasto, primo/secondo, dolce
+  "Acqua Naturale":["Bruschetta della Casa","Bistecca alla Fiorentina","Tiramisù della Casa"],
+  "Acqua Frizzante":["Caprese di Bufala","Branzino al Forno","Sorbetto al Limone"],
+  "Coca-Cola":["Bruschetta della Casa","Pollo alla Cacciatora","Tortino al Cioccolato"],
+  "Coca-Cola Zero":["Panzanella Toscana","Pollo alla Cacciatora","Sorbetto al Limone"],
+  "Limonata della Casa":["Caprese di Bufala","Gnudi Ricotta e Spinaci","Sorbetto al Limone"],
+  "Spremuta d'Arancia":["Panzanella Toscana","Gnudi Ricotta e Spinaci","Panna Cotta"],
+  "Caffè Espresso":["Crostini Toscani","Pappardelle al Tartufo","Tiramisù della Casa"],
+  "Birra Artigianale Toscana":["Bruschetta della Casa","Bistecca alla Fiorentina","Tortino al Cioccolato"],
+  // VINI → antipasto, piatto abbinato, dolce
+  "Chianti Classico DOCG":["Tagliere di Formaggi","Bistecca alla Fiorentina","Panna Cotta"],
+  "Prosecco Valdobbiadene":["Caprese di Bufala","Risotto ai Frutti di Mare","Sorbetto al Limone"],
+};
+const allDishes = Object.values(menuData).flat();
+const getSuggestions = (dishName) => {
+  const names = dishSuggMap[dishName];
+  if (!names) return [];
+  return names.map(n => allDishes.find(d => d.name === n)).filter(Boolean);
+};
+
+// ========== DISH DETAIL MODAL ==========
+const DishDetail = ({ dish, onClose }) => {
+  const { lang } = useLang();
+  const t = T[lang];
+  const extra = dishExtra[dish.name] || {};
+  const { add } = useCart();
+  const [selSugg, setSelSugg] = useState(null);
+  const suggestions = getSuggestions(dish.name);
+  return (
+    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.55)", display:"flex", alignItems:"flex-end", justifyContent:"center", zIndex:250, padding:0 }}>
+      <div onClick={e=>e.stopPropagation()} style={{ background:C.bg, borderRadius:"24px 24px 0 0", width:"100%", maxWidth:430, maxHeight:"88vh", overflowY:"auto", animation:"fadeInUp .35s ease" }}>
+        {/* Hero image */}
+        <div style={{ width:"100%", height:220, background:C.cream, position:"relative", overflow:"hidden", borderRadius:"24px 24px 0 0" }}>
+          {DISH_IMGS[dish.name] ? <img src={DISH_IMGS[dish.name]} alt={dish.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100%", fontSize:72 }}>{dish.emoji}</div>}
+          <div style={{ position:"absolute", inset:0, background:"linear-gradient(transparent 50%, rgba(0,0,0,0.3) 100%)" }}/>
+          <button onClick={onClose} style={{ position:"absolute", top:12, right:12, width:36, height:36, borderRadius:"50%", background:"rgba(0,0,0,0.4)", backdropFilter:"blur(8px)", border:"none", color:"#fff", fontSize:18, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>✕</button>
+          {extra.prep && <div style={{ position:"absolute", bottom:12, left:14, padding:"5px 12px", borderRadius:20, background:"rgba(0,0,0,0.5)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", gap:5 }}><span style={{ fontSize:12 }}>⏱</span><span style={{ fontSize:11, fontWeight:600, color:"#fff" }}>{extra.prep}</span></div>}
+        </div>
+        <div style={{ padding:"20px 22px 28px" }}>
+          {/* Title + price */}
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:6 }}>
+            <h3 style={{ fontFamily:serif, fontSize:22, color:C.dk, fontWeight:600, flex:1 }}>{dish.name}</h3>
+            <span style={{ fontSize:22, fontWeight:700, color:C.terra, fontFamily:serif, whiteSpace:"nowrap", marginLeft:12 }}>{dish.price}</span>
+          </div>
+          <p style={{ fontSize:13, color:C.lt, lineHeight:1.6, marginBottom:14 }}>{dish.desc}</p>
+          {/* Tags */}
+          {dish.tags && dish.tags.length > 0 && <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:14 }}>{dish.tags.map(tg => { const tc=tagColor[tg]; return tc ? <span key={tg} style={{ padding:"4px 10px", borderRadius:8, fontSize:11, fontWeight:600, background:tc.bg, color:tc.c }}>{tg.length<=2?tg:""} {tagInfo[tg]}</span> : null; })}</div>}
+          {/* Modification note */}
+          <div style={{ padding:14, borderRadius:12, background:"linear-gradient(135deg,#FFF8F0,#FFF)", border:`1px solid ${C.creamDk}`, marginBottom:14 }}>
+            <div style={{ display:"flex", alignItems:"flex-start", gap:10 }}>
+              <span style={{ fontSize:22, flexShrink:0 }}>📝</span>
+              <div style={{ flex:1 }}>
+                <p style={{ fontSize:11, fontWeight:700, color:C.terra, textTransform:"uppercase", letterSpacing:.5, marginBottom:6 }}>{lang==="it"?"Vuoi modificare il piatto?":"Want to customize?"}</p>
+                <textarea placeholder={lang==="it"?"Es: Senza cipolla, poco piccante, cottura al sangue...":"E.g.: No onion, mild spice, rare cooking..."} rows={2} style={{ width:"100%", padding:"8px 12px", borderRadius:8, border:`1px solid ${C.creamDk}`, fontFamily:sans, fontSize:12, color:C.dk, outline:"none", resize:"none", boxSizing:"border-box", background:"#fff" }} onClick={e=>e.stopPropagation()}/>
+              </div>
+            </div>
+          </div>
+          {/* Ingredients */}
+          {extra.ingr && <div style={{ marginBottom:14 }}>
+            <p style={{ fontSize:11, fontWeight:700, color:C.dk, textTransform:"uppercase", letterSpacing:.5, marginBottom:8 }}>🌿 {lang==="it"?"Ingredienti principali":"Key Ingredients"}</p>
+            <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>{extra.ingr.map(ing => <span key={ing} style={{ padding:"5px 11px", borderRadius:20, fontSize:11, fontWeight:500, background:C.card, color:C.med, border:`1px solid ${C.creamDk}` }}>{ing}</span>)}</div>
+          </div>}
+          {/* Wine pairing */}
+          {dish.wine && <div style={{ padding:14, borderRadius:12, background:C.sageBg, marginBottom:14, display:"flex", alignItems:"center", gap:10 }}>
+            <span style={{ fontSize:24 }}>🍷</span>
+            <div><p style={{ fontSize:11, fontWeight:600, color:C.sage, textTransform:"uppercase", letterSpacing:.5 }}>{t.winePairing}</p><p style={{ fontSize:14, color:C.dk, fontWeight:500, marginTop:2 }}>{dish.wine}</p></div>
+          </div>}
+          {/* Similar dishes */}
+          {suggestions.length > 0 && (() => {
+            const CARD_W = 100, GAP = 14, IMG_SZ = 68;
+            const btnW = 90;
+            const cardCenter = (idx) => idx * (CARD_W + GAP) + CARD_W / 2;
+            const btnOffset = selSugg !== null ? cardCenter(selSugg) - btnW / 2 : 0;
+            return <div style={{ marginBottom:16 }}>
+            <p style={{ fontSize:11, fontWeight:700, color:C.dk, textTransform:"uppercase", letterSpacing:.5, marginBottom:12 }}>{lang==="it"?"Ti potrebbe piacere anche":"You might also like"}</p>
+            <div style={{ position:"relative" }}>
+              <div style={{ display:"flex", gap:GAP, overflowX:"auto", scrollbarWidth:"none", paddingTop:8, paddingBottom:4 }}>
+                {suggestions.map((s,i) => {
+                  const isSel = selSugg === i;
+                  return (
+                    <div key={i} onClick={() => setSelSugg(isSel ? null : i)} style={{ minWidth:CARD_W, maxWidth:CARD_W, textAlign:"center", cursor:"pointer", position:"relative", zIndex:isSel?3:1 }}>
+                      <div style={{ width:IMG_SZ, height:IMG_SZ, borderRadius:12, background:C.cream, margin:"0 auto 6px", overflow:"hidden", border:isSel?`2px solid ${C.terra}`:`1px solid ${C.creamDk}`, transition:"border .25s ease, box-shadow .25s ease", boxShadow:isSel?`0 4px 14px rgba(194,112,58,0.3)`:"none" }}>{DISH_IMGS[s.name] ? <img src={DISH_IMGS[s.name]} alt={s.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : <span style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100%", fontSize:24 }}>{s.emoji}</span>}</div>
+                      <p style={{ fontSize:10, color:isSel?C.terra:C.dk, fontWeight:600, lineHeight:1.3, transition:"color .2s" }}>{s.name}</p>
+                      <p style={{ fontSize:10, color:C.terra, fontWeight:700, marginTop:2 }}>{s.price}</p>
+                    </div>
+                  );
+                })}
+              </div>
+              {/* Sliding AddBtn — centered under the selected card */}
+              <div style={{ overflow:"hidden", transition:"max-height .3s ease, opacity .3s ease", maxHeight:selSugg!==null?48:0, opacity:selSugg!==null?1:0, marginTop:selSugg!==null?8:0 }}>
+                <div style={{ transition:"transform .35s cubic-bezier(.4,0,.2,1)", transform:`translateX(${btnOffset}px)`, width:btnW }}>
+                  {selSugg!==null && <AddBtn item={suggestions[selSugg]}/>}
+                </div>
+              </div>
+            </div>
+          </div>;})()}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ========== FAV HEART BUTTON ==========
+const FavHeart = ({ name }) => {
+  const { toggle, isFav } = useFav();
+  return <button onClick={(e) => { e.stopPropagation(); toggle(name); }} style={{ background:"none", border:"none", cursor:"pointer", fontSize:16, padding:2, transition:"transform .2s", transform:isFav(name)?"scale(1.2)":"scale(1)" }}>{isFav(name)?"❤️":"🤍"}</button>;
+};
+
 // ========== ADD TO CART BUTTON (reusable) ==========
 const AddBtn = ({ item }) => {
   const { items, add, updateQty } = useCart();
@@ -250,7 +503,8 @@ const AddBtn = ({ item }) => {
   return (
     <button onClick={handleAdd} style={{
       padding:"6px 12px", borderRadius:R.full, border:"none", cursor:"pointer", fontFamily:sans, fontSize:11, fontWeight:600,
-      background:flash?"#4CAF50":C.terra, color:"#fff", transition:"background .3s", display:"flex", alignItems:"center", gap:4, whiteSpace:"nowrap"
+      background:flash?"#4CAF50":C.terra, color:"#fff", transition:"background .3s, transform .15s", display:"flex", alignItems:"center", gap:4, whiteSpace:"nowrap",
+      animation:flash?"pulseAdd 0.5s ease":"none"
     }}>
       {flash ? "✓" : "+"} {!flash && "Aggiungi"}
     </button>
@@ -259,59 +513,117 @@ const AddBtn = ({ item }) => {
 
 // ========== HOME PAGE ==========
 const HomePage = ({ onNav }) => {
-  const dish = useCarousel(dailyDishes.length, 5000);
   const rev = useCarousel(reviews.length, 4000);
   const [evOpen, setEvOpen] = useState(false);
-  const d = dailyDishes[dish.idx]; const rv = reviews[rev.idx];
+  const rv = reviews[rev.idx];
   const cart = useCart();
+  // Oggi Consigliamo — mobile cover-flow carousel
+  const [dishIdx, setDishIdx] = useState(0);
+  const dishTimer = useRef(null);
+  const touchX = useRef(null);
+  const touchMoving = useRef(false);
+  const containerRef = useRef(null);
+  const [containerW, setContainerW] = useState(390);
+  useEffect(() => {
+    const el = containerRef.current;
+    if (el) setContainerW(el.offsetWidth);
+    const ro = new ResizeObserver(([e]) => setContainerW(e.contentRect.width));
+    if (el) ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const CARD_W = containerW * 0.75;
+  const GAP = 10;
+  const SIDE_PEEK = (containerW - CARD_W) / 2;
+  const resetDishTimer = useCallback(() => {
+    clearInterval(dishTimer.current);
+    dishTimer.current = setInterval(() => setDishIdx(i => (i+1)%dailyDishes.length), 5000);
+  }, []);
+  useEffect(() => { resetDishTimer(); return () => clearInterval(dishTimer.current); }, [resetDishTimer]);
+  const goToDish = (i) => { setDishIdx(i); resetDishTimer(); };
+  const trackOffset = -(dishIdx * (CARD_W + GAP)) + SIDE_PEEK;
+  const onTouchStartDish = (e) => { touchX.current = e.touches[0].clientX; touchMoving.current = false; };
+  const onTouchMoveDish = () => { touchMoving.current = true; };
+  const onTouchEndDish = (e) => {
+    if (touchX.current === null) return;
+    const diff = touchX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 30) { diff > 0 ? goToDish(Math.min(dishIdx+1, dailyDishes.length-1)) : goToDish(Math.max(dishIdx-1, 0)); }
+    touchX.current = null;
+  };
 
   return (
     <div>
-      <div style={{ margin:"-16px -20px 0", height:250, position:"relative", overflow:"hidden", background:"linear-gradient(135deg,#D4894F,#A85C2F)" }}>
-        <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80" alt="" style={{ width:"100%", height:"100%", objectFit:"cover" }}/>
-        <div style={{ position:"absolute", bottom:0, left:0, right:0, padding:"40px 20px 20px", background:"linear-gradient(transparent,rgba(44,24,16,0.85))" }}>
-          <h1 style={{ fontFamily:serif, fontSize:34, color:"#fff", fontWeight:600, letterSpacing:2 }}>TERRA</h1>
-          <p style={{ color:"rgba(255,255,255,0.8)", fontSize:14, fontWeight:300, fontStyle:"italic", fontFamily:serif, marginTop:4 }}>Radicati nella tradizione, creati con amore</p>
-        </div>
-      </div>
-
-      <div style={{ marginTop:20 }}>
-        <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:12 }}><STitle mt={0}>Oggi Consigliamo</STitle><Badge2 bg="rgba(194,112,58,0.15)" color={C.terra}>DAILY</Badge2></div>
-        <Card accent style={{ background:"linear-gradient(135deg,#FDF6EE,#FAF0E4)", padding:18, position:"relative", overflow:"hidden", minHeight:120 }}>
-          <div onClick={dish.prev} style={{ position:"absolute", left:0, top:0, bottom:40, width:30, cursor:"pointer", zIndex:2 }}/>
-          <div onClick={dish.next} style={{ position:"absolute", right:0, top:0, bottom:40, width:30, cursor:"pointer", zIndex:2 }}/>
-          <div style={{ display:"flex", gap:14, alignItems:"center" }}>
-            <div style={{ width:80, height:80, borderRadius:R.md, background:C.cream, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", fontSize:36, overflow:"hidden" }}>{DISH_IMGS[d.name] ? <img src={DISH_IMGS[d.name]} alt={d.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : d.emoji}</div>
-            <div style={{ flex:1 }}>
-              <h4 style={{ fontFamily:serif, fontSize:16, color:C.dk, marginBottom:4 }}>{d.name}</h4>
-              <p style={{ fontSize:12, color:C.lt, lineHeight:1.5, marginBottom:6 }}>{d.desc}</p>
-              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-                <span style={{ fontSize:18, fontWeight:700, color:C.terra }}>{d.price}</span>
-                <AddBtn item={d}/>
-              </div>
-            </div>
+      <div style={{ margin:"-16px -20px 0", height:270, position:"relative", overflow:"hidden", background:"linear-gradient(135deg,#D4894F,#A85C2F)" }}>
+        <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80" alt="" style={{ width:"100%", height:"100%", objectFit:"cover", filter:"brightness(0.85)" }}/>
+        <div style={{ position:"absolute", inset:0, background:"linear-gradient(180deg, rgba(44,24,16,0.15) 0%, rgba(44,24,16,0.0) 40%, rgba(44,24,16,0.7) 75%, rgba(44,24,16,0.92) 100%)" }}/>
+        <div style={{ position:"absolute", bottom:0, left:0, right:0, padding:"0 24px 24px" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:6 }}>
+            <div style={{ width:32, height:2, background:C.terra, borderRadius:1 }}/>
+            <span style={{ fontSize:10, fontWeight:600, letterSpacing:2, color:C.terra, textTransform:"uppercase" }}>Ristorante Toscano</span>
           </div>
-          <Dots count={dailyDishes.length} active={dish.idx} onDot={dish.goTo}/>
-        </Card>
-      </div>
-
-      <STitle>Cosa Dicono di Noi</STitle>
-      <Card style={{ background:C.cardAlt, padding:18, position:"relative", overflow:"hidden", minHeight:120 }}>
-        <div onClick={rev.prev} style={{ position:"absolute", left:0, top:0, bottom:40, width:30, cursor:"pointer", zIndex:2 }}/>
-        <div onClick={rev.next} style={{ position:"absolute", right:0, top:0, bottom:40, width:30, cursor:"pointer", zIndex:2 }}/>
-        <div style={{ display:"flex", alignItems:"center", gap:4, marginBottom:8 }}>
-          {[...Array(rv.stars)].map((_,i) => <span key={i} style={{ color:"#F5A623", fontSize:14 }}>★</span>)}
-          <span style={{ fontSize:11, color:C.muted, marginLeft:6 }}>{rv.date}</span>
+          <h1 style={{ fontFamily:serif, fontSize:38, color:"#fff", fontWeight:700, letterSpacing:3, textShadow:"0 2px 12px rgba(0,0,0,0.3)" }}>TERRA</h1>
+          <p style={{ color:"rgba(255,255,255,0.75)", fontSize:14, fontWeight:300, fontStyle:"italic", fontFamily:serif, marginTop:4 }}>Radicati nella tradizione, creati con amore</p>
         </div>
-        <p style={{ fontFamily:serif, fontSize:14, color:C.med, fontStyle:"italic", lineHeight:1.6, marginBottom:8 }}>"{rv.text}"</p>
-        <p style={{ fontSize:12, fontWeight:600, color:C.dk }}>— {rv.name}</p>
-        <Dots count={reviews.length} active={rev.idx} onDot={rev.goTo}/>
-      </Card>
-
-      <STitle>Dal Nostro Giardino</STitle>
-      <div style={{ display:"flex", gap:10, overflowX:"auto", paddingBottom:8, scrollbarWidth:"none" }}>
-        {gardenItems.map((g,i) => (<div key={i} style={{ minWidth:80, textAlign:"center" }}><div style={{ width:72, height:72, borderRadius:R.md, background:C.cream, display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, margin:"0 auto 6px", border:`1.5px solid ${C.creamDk}`, overflow:"hidden" }}><img src={g.img} alt={g.label} style={{ width:"100%", height:"100%", objectFit:"cover" }}/></div><span style={{ fontSize:11, color:C.lt, fontWeight:500 }}>{g.label}</span></div>))}
       </div>
+
+      <FadeIn delay={0.1} style={{ marginTop:20 }}>
+        <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:12 }}><STitle mt={0}>Oggi Consigliamo</STitle><Badge2 bg="rgba(194,112,58,0.15)" color={C.terra}>DAILY</Badge2></div>
+        <div ref={containerRef} onTouchStart={onTouchStartDish} onTouchMove={onTouchMoveDish} onTouchEnd={onTouchEndDish} style={{ margin:"0 -20px", overflow:"hidden" }}>
+          <div style={{ display:"flex", gap:GAP, transition:"transform .5s cubic-bezier(.25,.1,.25,1)", transform:`translateX(${trackOffset}px)`, willChange:"transform" }}>
+            {dailyDishes.map((dd,di) => {
+              const isActive = di === dishIdx;
+              const dist = Math.abs(di - dishIdx);
+              return (
+                <div key={di} onClick={() => !isActive && goToDish(di)} style={{ width:CARD_W, minWidth:CARD_W, flexShrink:0, transition:"transform .5s cubic-bezier(.25,.1,.25,1), opacity .5s ease", transform:isActive?"scale(1)":"scale(0.9)", opacity:isActive?1:dist===1?0.45:0.2, cursor:isActive?"default":"pointer" }}>
+                  <div style={{ background:"linear-gradient(135deg,#FFFFFF,#FFF8F0)", borderRadius:R.lg, padding:16, boxShadow:isActive?"0 8px 28px rgba(194,112,58,0.22), -3px 0 12px rgba(194,112,58,0.15)":"0 2px 8px rgba(44,24,16,0.05)", border:isActive?`1px solid ${C.terra}`:`1px solid ${C.creamDk}`, transition:"box-shadow .5s, border .5s" }}>
+                    <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+                      <div style={{ width:80, height:80, borderRadius:14, background:C.cream, flexShrink:0, overflow:"hidden", boxShadow:"0 3px 10px rgba(44,24,16,0.1)" }}>{DISH_IMGS[dd.name] ? <img src={DISH_IMGS[dd.name]} alt={dd.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : <span style={{ display:"flex", width:"100%", height:"100%", alignItems:"center", justifyContent:"center", fontSize:32 }}>{dd.emoji}</span>}</div>
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <p style={{ fontSize:8, fontWeight:700, color:C.terra, textTransform:"uppercase", letterSpacing:1.2, marginBottom:3, opacity:isActive?1:0, transition:"opacity .4s" }}>{dd.chef}</p>
+                        <h4 style={{ fontFamily:serif, fontSize:15, color:C.dk, marginBottom:3, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{dd.name}</h4>
+                        <p style={{ fontSize:11, color:C.lt, lineHeight:1.4, marginBottom:6, display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden" }}>{dd.desc}</p>
+                        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+                          <span style={{ fontSize:17, fontWeight:700, color:C.terra }}>{dd.price}</span>
+                          {isActive && <AddBtn item={dd}/>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <Dots count={dailyDishes.length} active={dishIdx} onDot={goToDish}/>
+      </FadeIn>
+
+      <FadeIn delay={0.2}>
+        <STitle>Cosa Dicono di Noi</STitle>
+        <Card style={{ background:C.cardAlt, padding:18, position:"relative", overflow:"hidden", minHeight:120 }}>
+          <div onClick={rev.prev} style={{ position:"absolute", left:0, top:0, bottom:40, width:30, cursor:"pointer", zIndex:2 }}/>
+          <div onClick={rev.next} style={{ position:"absolute", right:0, top:0, bottom:40, width:30, cursor:"pointer", zIndex:2 }}/>
+          <div style={{ display:"flex", alignItems:"center", gap:4, marginBottom:8 }}>
+            {[...Array(rv.stars)].map((_,i) => <span key={i} style={{ color:"#F5A623", fontSize:14 }}>★</span>)}
+            <span style={{ fontSize:11, color:C.muted, marginLeft:6 }}>{rv.date}</span>
+          </div>
+          <p style={{ fontFamily:serif, fontSize:14, color:C.med, fontStyle:"italic", lineHeight:1.6, marginBottom:8 }}>"{rv.text}"</p>
+          <p style={{ fontSize:12, fontWeight:600, color:C.dk }}>— {rv.name}</p>
+          <Dots count={reviews.length} active={rev.idx} onDot={rev.goTo}/>
+        </Card>
+      </FadeIn>
+
+      <FadeIn delay={0.3}>
+        <STitle>Dal Nostro Giardino</STitle>
+        <div style={{ display:"flex", gap:6, overflowX:"auto", paddingBottom:10, paddingTop:6, scrollbarWidth:"none" }}>
+          {gardenItems.map((g,i) => (
+            <div key={i} style={{ minWidth:84, textAlign:"center", animation:`floatIn 0.5s ease ${0.1*i}s both` }}>
+              <div style={{ width:72, height:72, borderRadius:R.md, background:C.cream, display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, margin:"0 auto 6px", border:`1.5px solid ${C.creamDk}`, overflow:"hidden", boxShadow:"0 2px 8px rgba(44,24,16,0.08)", transition:"transform .25s ease", cursor:"pointer" }} onMouseEnter={e=>e.currentTarget.style.transform="scale(1.1)"} onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"} onTouchStart={e=>e.currentTarget.style.transform="scale(1.1)"} onTouchEnd={e=>e.currentTarget.style.transform="scale(1)"}>
+                <img src={g.img} alt={g.label} style={{ width:"100%", height:"100%", objectFit:"cover" }}/>
+              </div>
+              <span style={{ fontSize:11, color:C.lt, fontWeight:500 }}>{g.label}</span>
+            </div>
+          ))}
+        </div>
+      </FadeIn>
 
       <Divider/>
 
@@ -327,14 +639,16 @@ const HomePage = ({ onNav }) => {
         ))}
       </div>
 
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-        {[{icon:"📖",title:"Il Menu",desc:"Scopri i piatti",bg:C.terraBg,tab:1},{icon:"📅",title:"Prenota",desc:"Riserva un tavolo",bg:C.sageBg,tab:4},{icon:"📍",title:"Dove Siamo",desc:"Vieni a trovarci",bg:C.terraBg,tab:5},{icon:"🎁",title:"Gift Card",desc:"Regala un'esperienza",bg:C.sageBg,tab:5}].map((it,i) => (
-          <div key={i} onClick={() => onNav(it.tab)} style={{ background:C.card, borderRadius:R.md, padding:"18px 16px", textAlign:"center", boxShadow:"0 2px 8px rgba(44,24,16,0.06)", cursor:"pointer", border:`1px solid ${C.creamDk}` }}>
-            <div style={{ width:44, height:44, borderRadius:"50%", margin:"0 auto 10px", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, background:it.bg }}>{it.icon}</div>
-            <h4 style={{ fontSize:13, color:C.dk, fontWeight:600 }}>{it.title}</h4><p style={{ fontSize:11, color:C.muted, marginTop:2 }}>{it.desc}</p>
-          </div>
-        ))}
-      </div>
+      <FadeIn delay={0.5}>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+          {[{icon:"📖",title:"Il Menu",desc:"Scopri i piatti",bg:C.terraBg,tab:1},{icon:"📅",title:"Prenota",desc:"Riserva un tavolo",bg:C.sageBg,tab:4},{icon:"📍",title:"Dove Siamo",desc:"Vieni a trovarci",bg:C.terraBg,tab:5},{icon:"🎁",title:"Gift Card",desc:"Regala un'esperienza",bg:C.sageBg,tab:5}].map((it,i) => (
+            <div key={i} onClick={() => onNav(it.tab)} style={{ background:C.card, borderRadius:R.md, padding:"18px 16px", textAlign:"center", boxShadow:"0 2px 8px rgba(44,24,16,0.06)", cursor:"pointer", border:`1px solid ${C.creamDk}`, transition:"transform .2s, box-shadow .2s" }} onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-3px)";e.currentTarget.style.boxShadow="0 6px 16px rgba(44,24,16,0.12)"}} onMouseLeave={e=>{e.currentTarget.style.transform="translateY(0)";e.currentTarget.style.boxShadow="0 2px 8px rgba(44,24,16,0.06)"}}>
+              <div style={{ width:44, height:44, borderRadius:"50%", margin:"0 auto 10px", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, background:it.bg }}>{it.icon}</div>
+              <h4 style={{ fontSize:13, color:C.dk, fontWeight:600 }}>{it.title}</h4><p style={{ fontSize:11, color:C.muted, marginTop:2 }}>{it.desc}</p>
+            </div>
+          ))}
+        </div>
+      </FadeIn>
       <Card style={{ marginTop:20, background:C.cardAlt, textAlign:"center", padding:20 }}><p style={{ fontFamily:serif, fontSize:15, color:C.med, fontStyle:"italic", lineHeight:1.6 }}>"Ogni piatto racconta la storia della nostra terra"</p><p style={{ fontSize:12, color:C.muted, marginTop:8 }}>— Chef Marco Rossi</p></Card>
     </div>
   );
@@ -346,7 +660,10 @@ const MenuPage = ({ onNav }) => {
   const [search, setSearch] = useState("");
   const [expandedWine, setExpandedWine] = useState(null);
   const [activeFilters, setActiveFilters] = useState([]);
+  const [detailDish, setDetailDish] = useState(null);
   const cart = useCart();
+  const { lang } = useLang();
+  const t = T[lang];
   const cats = Object.keys(menuData);
   const toggleFilter = (f) => setActiveFilters(p => p.includes(f)?p.filter(x=>x!==f):[...p,f]);
   const items = menuData[cat].filter(it => {
@@ -371,21 +688,21 @@ const MenuPage = ({ onNav }) => {
       <Card style={{ padding:"4px 16px" }}>
         {items.length===0 && <p style={{ padding:"20px 0", textAlign:"center", color:C.muted, fontSize:13 }}>Nessun piatto trovato</p>}
         {items.map((it,i) => (
-          <div key={i}>
-            <div style={{ display:"flex", gap:12, padding:"14px 0", alignItems:"center", borderBottom:i<items.length-1?`1px solid ${C.cream}`:"none", position:"relative" }}>
-              {(it.popular || it.isNew) && <div style={{ position:"absolute", top:8, left:0, zIndex:2 }}>
-                {it.popular && <span style={{ display:"inline-block", background:"linear-gradient(135deg,#F5A623,#E8961A)", borderRadius:"0 8px 8px 0", padding:"2px 8px 2px 4px", fontSize:8, fontWeight:700, color:"#fff", letterSpacing:0.5, boxShadow:"0 1px 3px rgba(0,0,0,0.15)" }}>⭐ TOP</span>}
-                {it.isNew && <span style={{ display:"inline-block", background:`linear-gradient(135deg,${C.sage},#5a7a5a)`, borderRadius:"0 8px 8px 0", padding:"2px 8px 2px 4px", fontSize:8, fontWeight:700, color:"#fff", letterSpacing:0.5, boxShadow:"0 1px 3px rgba(0,0,0,0.15)" }}>✨ NEW</span>}
-              </div>}
-              <div style={{ width:60, height:60, borderRadius:R.sm, background:C.cream, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, overflow:"hidden" }}>
-                {DISH_IMGS[it.name] ? <img src={DISH_IMGS[it.name]} alt={it.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : it.emoji}
+          <FadeIn key={i} delay={0.05*i}>
+            <div onClick={() => setDetailDish(it)} style={{ display:"flex", gap:12, padding:"14px 0", alignItems:"center", borderBottom:i<items.length-1?`1px solid ${C.cream}`:"none", cursor:"pointer" }}>
+              <div style={{ position:"relative", flexShrink:0 }}>
+                <div style={{ width:70, height:70, borderRadius:14, background:C.cream, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, overflow:"hidden", boxShadow:"0 2px 8px rgba(44,24,16,0.08)", transition:"transform .25s ease" }} onMouseEnter={e=>e.currentTarget.style.transform="scale(1.1)"} onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"} onTouchStart={e=>e.currentTarget.style.transform="scale(1.1)"} onTouchEnd={e=>e.currentTarget.style.transform="scale(1)"}>
+                  {DISH_IMGS[it.name] ? <img src={DISH_IMGS[it.name]} alt={it.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : it.emoji}
+                </div>
+                {it.popular && <span style={{ position:"absolute", top:-6, right:-6, background:"linear-gradient(135deg,#F5A623,#E8961A)", borderRadius:8, padding:"2px 7px", fontSize:8, fontWeight:700, color:"#fff", lineHeight:"14px", boxShadow:"0 2px 6px rgba(245,166,35,0.4)", zIndex:2, letterSpacing:0.5 }}>TOP</span>}
+                {it.isNew && <span style={{ position:"absolute", top:-6, right:-6, background:`linear-gradient(135deg,${C.sage},#5a7a5a)`, borderRadius:8, padding:"2px 7px", fontSize:8, fontWeight:700, color:"#fff", lineHeight:"14px", boxShadow:`0 2px 6px rgba(107,142,107,0.4)`, zIndex:2, letterSpacing:0.5 }}>NEW</span>}
               </div>
               <div style={{ flex:1, minWidth:0 }}>
                 <h4 style={{ fontFamily:serif, fontSize:14, color:C.dk, marginBottom:2 }}>{it.name}</h4>
                 <p style={{ fontSize:11, color:C.sage, fontStyle:"italic", lineHeight:1.4, marginBottom:4 }}>{it.desc}</p>
                 <div style={{ display:"flex", gap:4, flexWrap:"wrap", alignItems:"center" }}>
-                  {it.tags.map(t => { const tc=tagColor[t]; return tc?<span key={t} style={{ padding:"1px 6px", borderRadius:6, fontSize:8, fontWeight:600, background:tc.bg, color:tc.c }}>{t.length<=2?t:""} {tagInfo[t]}</span>:null; })}
-                  {it.wine && cat!=="Vini" && <button onClick={() => setExpandedWine(expandedWine===i?null:i)} style={{ padding:"1px 6px", borderRadius:6, border:`1px solid ${C.creamDk}`, background:expandedWine===i?C.sageBg:"transparent", cursor:"pointer", fontSize:10, fontFamily:sans, color:C.sage }}>🍷</button>}
+                  {it.tags.map(tg => { const tc=tagColor[tg]; return tc?<span key={tg} style={{ padding:"1px 6px", borderRadius:6, fontSize:8, fontWeight:600, background:tc.bg, color:tc.c }}>{tg.length<=2?tg:""} {tagInfo[tg]}</span>:null; })}
+                  {it.wine && cat!=="Vini" && <button onClick={(e) => { e.stopPropagation(); setExpandedWine(expandedWine===i?null:i); }} style={{ padding:"1px 6px", borderRadius:6, border:`1px solid ${C.creamDk}`, background:expandedWine===i?C.sageBg:"transparent", cursor:"pointer", fontSize:10, fontFamily:sans, color:C.sage }}>🍷</button>}
                 </div>
               </div>
               <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:6, flexShrink:0 }}>
@@ -394,7 +711,7 @@ const MenuPage = ({ onNav }) => {
               </div>
             </div>
             {expandedWine===i && it.wine && <div style={{ padding:"8px 14px 12px", background:C.sageBg, borderRadius:R.sm, marginBottom:6, marginTop:-4 }}><p style={{ fontSize:11, color:C.sage, fontWeight:600 }}>Abbinamento consigliato:</p><p style={{ fontSize:13, color:C.dk, fontWeight:500 }}>🍷 {it.wine}</p></div>}
-          </div>
+          </FadeIn>
         ))}
       </Card>
 
@@ -410,6 +727,45 @@ const MenuPage = ({ onNav }) => {
 
       <Divider/>
       <Card style={{ background:C.cardAlt, textAlign:"center" }}><p style={{ fontSize:12, color:C.sage, marginBottom:4 }}>🌿 Allergeni e intolleranze</p><p style={{ fontSize:11, color:C.muted }}>Informi il personale di eventuali allergie o intolleranze alimentari</p></Card>
+      {detailDish && <DishDetail dish={detailDish} onClose={() => setDetailDish(null)}/>}
+    </div>
+  );
+};
+
+// ========== ORDER TRACKING ==========
+const OrderTracker = () => {
+  const { lang } = useLang();
+  const t = T[lang];
+  const toast = useToast();
+  const steps = [
+    { icon:"📋", label:t.received },
+    { icon:"👨‍🍳", label:t.preparing },
+    { icon:"✅", label:t.ready },
+    { icon:"🍽️", label:t.served },
+  ];
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timers = [
+      setTimeout(() => { setStep(1); toast.show(lang==="it"?"Il tuo ordine è in preparazione!":"Your order is being prepared!", "order"); }, 8000),
+      setTimeout(() => { setStep(2); toast.show(lang==="it"?"Il tuo ordine è pronto!":"Your order is ready!", "order"); }, 20000),
+      setTimeout(() => { setStep(3); toast.show(lang==="it"?"Buon appetito! 🍽️":"Enjoy your meal! 🍽️", "success"); }, 35000),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  return (
+    <div style={{ padding:"16px 0" }}>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", position:"relative" }}>
+        <div style={{ position:"absolute", top:18, left:24, right:24, height:3, background:C.creamDk, borderRadius:2, zIndex:0 }}/>
+        <div style={{ position:"absolute", top:18, left:24, height:3, background:`linear-gradient(90deg,${C.terra},${C.sage})`, borderRadius:2, zIndex:1, transition:"width .8s ease", width:`${step===0?0:(step/(steps.length-1))*100}%`, maxWidth:"calc(100% - 48px)" }}/>
+        {steps.map((s,i) => (
+          <div key={i} style={{ display:"flex", flexDirection:"column", alignItems:"center", zIndex:2, flex:1 }}>
+            <div style={{ width:36, height:36, borderRadius:"50%", background:i<=step?`linear-gradient(135deg,${C.terra},${C.terraDk})`:C.card, border:`2px solid ${i<=step?C.terra:C.creamDk}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, transition:"all .5s ease", transform:i===step?"scale(1.15)":"scale(1)", boxShadow:i===step?"0 0 12px rgba(194,112,58,0.4)":"none" }}>
+              {i<step ? <span style={{ color:"#fff", fontSize:14 }}>✓</span> : <span style={{ filter:i<=step?"none":"grayscale(1) opacity(0.4)" }}>{s.icon}</span>}
+            </div>
+            <span style={{ fontSize:9, fontWeight:i<=step?700:500, color:i<=step?C.terra:C.muted, marginTop:6, textAlign:"center" }}>{s.label}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
@@ -426,6 +782,7 @@ const CartPage = ({ onNav }) => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [ordered, setOrdered] = useState(false);
   const [orderSnapshot, setOrderSnapshot] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState("cash");
 
   const discount = promoApplied ? total * 0.1 : 0;
   const tipAmt = tip > 0 ? (total * tip / 100) : 0;
@@ -446,16 +803,22 @@ const CartPage = ({ onNav }) => {
 
   if (ordered && orderSnapshot) {
     const os = orderSnapshot;
-    const orderNum = Math.floor(Math.random()*9000+1000);
+    const orderNum = os.orderNum;
     return (
     <div style={{ paddingTop:20 }}>
       <div style={{ textAlign:"center", marginBottom:24 }}>
         <div style={{ width:80, height:80, borderRadius:"50%", background:"#E8F5E9", margin:"0 auto 16px", display:"flex", alignItems:"center", justifyContent:"center", fontSize:36 }}>✓</div>
         <h2 style={{ fontFamily:serif, fontSize:24, color:C.dk, marginBottom:4 }}>Ordine Confermato!</h2>
         <p style={{ fontSize:14, color:C.lt, marginBottom:4 }}>Ordine #{orderNum} inviato alla cucina</p>
-        <Badge2 bg={C.sageBg} color={C.sage}>{os.orderType==="dinein"?"Al Tavolo":os.orderType==="takeaway"?"Asporto":"Consegna"}</Badge2>
-        <p style={{ fontSize:13, color:C.sage, marginTop:8 }}>Tempo stimato: ~25 minuti</p>
+        <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap" }}>
+          <Badge2 bg={C.sageBg} color={C.sage}>{os.orderType==="dinein"?"Al Tavolo":os.orderType==="takeaway"?"Asporto":"Consegna"}</Badge2>
+          <Badge2 bg={`${C.terra}15`} color={C.terra}>{os.paymentMethod==="cash"?"💶 Contanti":os.paymentMethod==="card"?"💳 Carta":os.paymentMethod==="apple"?" Apple Pay":"🟢 Google Pay"}</Badge2>
+        </div>
       </div>
+
+      <Card accent style={{ padding:16 }}>
+        <OrderTracker/>
+      </Card>
 
       <Card accent style={{ padding:18 }}>
         <h4 style={{ fontFamily:serif, fontSize:16, color:C.dk, marginBottom:14 }}>Riepilogo Ordine</h4>
@@ -490,7 +853,7 @@ const CartPage = ({ onNav }) => {
         </Card>
       )}
 
-      <p style={{ textAlign:"center", fontSize:12, color:C.muted, margin:"16px 0 8px" }}>🌿 Il pagamento avverrà al tavolo</p>
+      <p style={{ textAlign:"center", fontSize:12, color:C.muted, margin:"16px 0 8px" }}>🌿 {os.paymentMethod==="cash"?"Il pagamento avverrà al tavolo":os.paymentMethod==="card"?"Pagamento con carta confermato":"Pagamento digitale confermato"}</p>
       <button onClick={() => { setOrdered(false); setOrderSnapshot(null); onNav(0); }} style={{ width:"100%", padding:16, borderRadius:R.md, border:"none", background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:15, fontWeight:600, cursor:"pointer", boxShadow:"0 4px 16px rgba(194,112,58,0.3)" }}>Torna alla Home</button>
       <button onClick={() => { setOrdered(false); setOrderSnapshot(null); onNav(1); }} style={{ width:"100%", padding:14, borderRadius:R.md, border:`1.5px solid ${C.creamDk}`, background:"transparent", color:C.terra, fontFamily:sans, fontSize:14, fontWeight:600, cursor:"pointer", marginTop:8, marginBottom:10 }}>Ordina Ancora</button>
     </div>
@@ -547,7 +910,7 @@ const CartPage = ({ onNav }) => {
       <Card style={{ padding:"4px 16px" }}>
         {items.map((it,i) => (
           <div key={it.name} style={{ display:"flex", gap:12, padding:"14px 0", alignItems:"center", borderBottom:i<items.length-1?`1px solid ${C.cream}`:"none" }}>
-            <div style={{ width:52, height:52, borderRadius:R.sm, background:C.cream, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, overflow:"hidden" }}>{DISH_IMGS[it.name] ? <img src={DISH_IMGS[it.name]} alt={it.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : it.emoji}</div>
+            <div style={{ width:58, height:58, borderRadius:14, background:C.cream, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, overflow:"hidden", boxShadow:"0 2px 6px rgba(44,24,16,0.08)" }}>{DISH_IMGS[it.name] ? <img src={DISH_IMGS[it.name]} alt={it.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : it.emoji}</div>
             <div style={{ flex:1, minWidth:0 }}>
               <h4 style={{ fontSize:13, color:C.dk, fontWeight:600, marginBottom:2 }}>{it.name}</h4>
               <p style={{ fontSize:11, color:C.muted }}>{it.price} cad.</p>
@@ -617,11 +980,36 @@ const CartPage = ({ onNav }) => {
         </div>
       </Card>
 
+      {/* Payment method */}
+      <Card accent style={{ padding:18 }}>
+        <h4 style={{ fontFamily:serif, fontSize:16, color:C.dk, marginBottom:14 }}>Metodo di Pagamento</h4>
+        <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+          {[
+            { id:"cash", icon:"💶", label:"Contanti al Tavolo" },
+            { id:"card", icon:"💳", label:"Carta di Credito/Debito" },
+            { id:"apple", icon:"", label:"Apple Pay" },
+            { id:"google", icon:"🟢", label:"Google Pay" }
+          ].map(pm => (
+            <button key={pm.id} onClick={() => setPaymentMethod(pm.id)} style={{
+              display:"flex", alignItems:"center", gap:12, padding:"12px 14px",
+              borderRadius:R.sm, border:`1.5px solid ${paymentMethod===pm.id ? C.terra : C.creamDk}`,
+              background: paymentMethod===pm.id ? `${C.terra}0D` : "transparent",
+              cursor:"pointer", fontFamily:sans, fontSize:13, color:C.dk,
+              transition:"all .2s"
+            }}>
+              <span style={{ fontSize:20, width:28, textAlign:"center" }}>{pm.icon}</span>
+              <span style={{ fontWeight: paymentMethod===pm.id ? 600 : 400, flex:1, textAlign:"left" }}>{pm.label}</span>
+              {paymentMethod===pm.id && <span style={{ width:18, height:18, borderRadius:"50%", background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, color:"#fff" }}>✓</span>}
+            </button>
+          ))}
+        </div>
+      </Card>
+
       {/* Confirm */}
       <button onClick={() => setShowConfirm(true)} style={{ width:"100%", padding:16, border:"none", borderRadius:R.md, background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:15, fontWeight:600, cursor:"pointer", boxShadow:"0 4px 16px rgba(194,112,58,0.3)", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
         Conferma Ordine — €{grandTotal.toFixed(2)}
       </button>
-      <p style={{ textAlign:"center", fontSize:11, color:C.muted, marginTop:10, paddingBottom:6 }}>🌿 Il pagamento avverrà al tavolo</p>
+      <p style={{ textAlign:"center", fontSize:11, color:C.muted, marginTop:10, paddingBottom:6 }}>🌿 {paymentMethod==="cash" ? "Il pagamento avverrà al tavolo" : paymentMethod==="card" ? "Pagamento con carta al momento della conferma" : paymentMethod==="apple" ? "Pagamento tramite Apple Pay" : "Pagamento tramite Google Pay"}</p>
 
       {/* Confirm modal */}
       {showConfirm && (
@@ -630,10 +1018,11 @@ const CartPage = ({ onNav }) => {
             <div style={{ fontSize:48, marginBottom:12 }}>🍽️</div>
             <h3 style={{ fontFamily:serif, fontSize:20, color:C.dk, marginBottom:8 }}>Confermi l'ordine?</h3>
             <p style={{ fontSize:13, color:C.lt, marginBottom:4 }}>{count} articoli · {orderType==="dinein"?"Al tavolo":orderType==="takeaway"?"Asporto":"Consegna"}</p>
+            <p style={{ fontSize:12, color:C.lt, marginBottom:8 }}>{paymentMethod==="cash"?"💶 Contanti al Tavolo":paymentMethod==="card"?"💳 Carta di Credito":paymentMethod==="apple"?" Apple Pay":"🟢 Google Pay"}</p>
             <p style={{ fontSize:22, fontWeight:700, color:C.terra, fontFamily:serif, marginBottom:20 }}>€{grandTotal.toFixed(2)}</p>
             <div style={{ display:"flex", gap:10 }}>
               <button onClick={() => setShowConfirm(false)} style={{ flex:1, padding:12, borderRadius:R.sm, border:`1.5px solid ${C.creamDk}`, background:"transparent", fontFamily:sans, fontSize:13, cursor:"pointer", color:C.lt }}>Annulla</button>
-              <button onClick={() => { setOrderSnapshot({ items:[...items], count, total, discount, tipAmt, tip, serviceFee, numPersone, grandTotal, orderType, promoApplied, orderNotes, servicePaid }); if (orderType === "dinein" && !servicePaid) markServicePaid(); setShowConfirm(false); clear(); setOrdered(true); }} style={{ flex:1, padding:12, borderRadius:R.sm, border:"none", background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:13, fontWeight:600, cursor:"pointer" }}>Ordina Ora</button>
+              <button onClick={() => { const num=Math.floor(Math.random()*9000+1000); const snap={ items:[...items], count, total, discount, tipAmt, tip, serviceFee, numPersone, grandTotal, orderType, promoApplied, orderNotes, servicePaid, paymentMethod, orderNum:num, date:new Date().toLocaleDateString("it-IT",{day:"numeric",month:"short",year:"numeric"}), time:new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}) }; setOrderSnapshot(snap); try{ const prev=JSON.parse(localStorage.getItem("terra_orders")||"[]"); prev.unshift({num,date:snap.date,time:snap.time,total:grandTotal,count,type:orderType,payment:paymentMethod,items:items.map(x=>x.name)}); localStorage.setItem("terra_orders",JSON.stringify(prev.slice(0,20))); }catch{} if (orderType === "dinein" && !servicePaid) markServicePaid(); setShowConfirm(false); clear(); setOrdered(true); }} style={{ flex:1, padding:12, borderRadius:R.sm, border:"none", background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:13, fontWeight:600, cursor:"pointer" }}>Ordina Ora</button>
             </div>
           </div>
         </div>
@@ -647,10 +1036,11 @@ const ProfilePage = () => {
   const [editMode, setEditMode] = useState(false);
   const [notifSettings, setNotifSettings] = useState({promo:true,reservation:true,events:false,newsletter:true});
   const [dietPrefs, setDietPrefs] = useState(["GF"]);
-  const [favExpanded, setFavExpanded] = useState(false);
+  const { lang, setLang } = useLang();
+  const t = T[lang];
+  const [orderDetail, setOrderDetail] = useState(null);
   const user = {name:"Ludovica M.",email:"ludovica@email.com",phone:"+39 333 456 7890",since:"Marzo 2024",level:"Gold",points:1240,nextLevel:1500,visits:18};
   const pastRes = [{date:"2 Mar 2026",time:"20:00",guests:2,status:"completed"},{date:"15 Feb 2026",time:"13:00",guests:4,status:"completed"},{date:"28 Gen 2026",time:"20:30",guests:2,status:"cancelled"}];
-  const favorites = [{emoji:"🍝",name:"Pici al Ragù di Cinghiale",times:6},{emoji:"🥩",name:"Bistecca alla Fiorentina",times:4},{emoji:"☕",name:"Tiramisù della Casa",times:5},{emoji:"🧀",name:"Tagliere di Formaggi",times:3}];
   const allDietTags = ["V","GF","🔥"];
   const toggleDiet = (d) => setDietPrefs(p => p.includes(d)?p.filter(x=>x!==d):[...p,d]);
   const toggleNotif = (k) => setNotifSettings(p => ({...p,[k]:!p[k]}));
@@ -673,11 +1063,41 @@ const ProfilePage = () => {
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginTop:16 }}>{[{v:"10%",l:"Sconto attivo"},{v:"1",l:"Dessert gratis"},{v:"2x",l:"Punti weekend"}].map((x,i) => <div key={i} style={{ textAlign:"center" }}><div style={{ fontSize:18, fontWeight:700, color:"#fff" }}>{x.v}</div><div style={{ fontSize:10, color:"rgba(255,255,255,0.5)" }}>{x.l}</div></div>)}</div>
       </Card>
 
-      <STitle>I Tuoi Preferiti</STitle>
-      <Card style={{ padding:"4px 16px" }}>
-        {favorites.slice(0,favExpanded?favorites.length:2).map((f,i) => <div key={i} style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 0", borderBottom:i<(favExpanded?favorites.length:2)-1?`1px solid ${C.cream}`:"none" }}><div style={{ width:44, height:44, borderRadius:10, background:C.cream, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, overflow:"hidden" }}>{DISH_IMGS[f.name] ? <img src={DISH_IMGS[f.name]} alt={f.name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : f.emoji}</div><div style={{ flex:1 }}><h4 style={{ fontSize:13, color:C.dk, fontWeight:600 }}>{f.name}</h4><p style={{ fontSize:11, color:C.muted }}>Ordinato {f.times} volte</p></div><span style={{ color:"#F5A623", fontSize:14 }}>♥</span></div>)}
-        {favorites.length>2 && <button onClick={() => setFavExpanded(!favExpanded)} style={{ width:"100%", padding:"10px 0", border:"none", background:"transparent", color:C.terra, fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:sans }}>{favExpanded?"Mostra meno":`Vedi tutti (${favorites.length})`}</button>}
-      </Card>
+      <STitle>Storico Ordini</STitle>
+      {(() => { try { const orders=JSON.parse(localStorage.getItem("terra_orders")||"[]"); return orders.length===0 ? <Card style={{ padding:16, textAlign:"center" }}><p style={{ fontSize:12, color:C.muted }}>Nessun ordine effettuato</p></Card> : orders.slice(0,5).map((o,i) => <Card key={i} style={{ padding:14, borderLeft:`3px solid ${C.sage}`, cursor:"pointer" }} onClick={() => setOrderDetail(o)}><div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}><div><h4 style={{ fontSize:14, fontWeight:600, color:C.dk }}>Ordine #{o.num}</h4><p style={{ fontSize:12, color:C.lt }}>{o.date} · {o.time} · {o.count} articoli</p></div><div style={{ display:"flex", alignItems:"center", gap:8 }}><div style={{ textAlign:"right" }}><span style={{ fontSize:15, fontWeight:700, color:C.terra }}>€{o.total.toFixed(2)}</span><div><Badge2 bg={C.sageBg} color={C.sage}>{o.type==="dinein"?"Al Tavolo":o.type==="takeaway"?"Asporto":"Consegna"}</Badge2></div></div><span style={{ color:C.muted, fontSize:16 }}>›</span></div></div></Card>); } catch { return null; } })()}
+      {/* Order detail modal */}
+      {orderDetail && <div onClick={() => setOrderDetail(null)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.55)", display:"flex", alignItems:"flex-end", justifyContent:"center", zIndex:250 }}>
+        <div onClick={e=>e.stopPropagation()} style={{ background:C.bg, borderRadius:"24px 24px 0 0", width:"100%", maxWidth:430, maxHeight:"80vh", overflowY:"auto", animation:"fadeInUp .35s ease", padding:"24px 22px 28px" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
+            <div>
+              <h3 style={{ fontFamily:serif, fontSize:22, color:C.dk, fontWeight:600 }}>Ordine #{orderDetail.num}</h3>
+              <p style={{ fontSize:12, color:C.lt, marginTop:2 }}>{orderDetail.date} · {orderDetail.time}</p>
+            </div>
+            <button onClick={() => setOrderDetail(null)} style={{ width:36, height:36, borderRadius:"50%", background:C.cream, border:"none", fontSize:18, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", color:C.dk }}>✕</button>
+          </div>
+          <div style={{ display:"flex", gap:8, marginBottom:16 }}>
+            <Badge2 bg={C.sageBg} color={C.sage}>{orderDetail.type==="dinein"?"Al Tavolo":orderDetail.type==="takeaway"?"Asporto":"Consegna"}</Badge2>
+            <Badge2 bg={`${C.terra}15`} color={C.terra}>{orderDetail.payment==="cash"?"Contanti":orderDetail.payment==="card"?"Carta":orderDetail.payment==="apple"?"Apple Pay":"Google Pay"}</Badge2>
+          </div>
+          <Card accent style={{ padding:16 }}>
+            <h4 style={{ fontSize:13, fontWeight:700, color:C.dk, textTransform:"uppercase", letterSpacing:.5, marginBottom:12 }}>Piatti ordinati</h4>
+            {(orderDetail.items||[]).map((name,i) => {
+              const dish = Object.values(menuData).flat().find(d=>d.name===name);
+              return <div key={i} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 0", borderBottom:i<orderDetail.items.length-1?`1px solid ${C.cream}`:"none" }}>
+                <div style={{ width:40, height:40, borderRadius:10, background:C.cream, flexShrink:0, overflow:"hidden", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16 }}>{DISH_IMGS[name] ? <img src={DISH_IMGS[name]} alt={name} style={{ width:"100%", height:"100%", objectFit:"cover" }}/> : dish?.emoji || "🍽️"}</div>
+                <div style={{ flex:1 }}>
+                  <p style={{ fontSize:13, color:C.dk, fontWeight:500 }}>{name}</p>
+                  {dish && <p style={{ fontSize:11, color:C.lt }}>{dish.price}</p>}
+                </div>
+              </div>;
+            })}
+          </Card>
+          <div style={{ display:"flex", justifyContent:"space-between", padding:"16px 0 0", marginTop:8, fontSize:18 }}>
+            <span style={{ fontFamily:serif, fontWeight:600, color:C.dk }}>Totale</span>
+            <span style={{ fontFamily:serif, fontWeight:700, color:C.terra }}>€{orderDetail.total.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>}
 
       <STitle>Storico Prenotazioni</STitle>
       {pastRes.map((x,i) => <Card key={i} style={{ padding:14, borderLeft:`3px solid ${x.status==="completed"?C.sage:"#E57373"}` }}><div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}><div><h4 style={{ fontSize:14, fontWeight:600, color:C.dk }}>{x.date}</h4><p style={{ fontSize:12, color:C.lt }}>{x.time} · {x.guests} ospiti</p></div><Badge2 bg={x.status==="completed"?C.sageBg:"rgba(229,115,115,0.15)"} color={x.status==="completed"?C.sage:"#E57373"}>{x.status==="completed"?"Completata":"Cancellata"}</Badge2></div></Card>)}
@@ -694,9 +1114,17 @@ const ProfilePage = () => {
         ))}
       </Card>
 
-      <STitle>Impostazioni</STitle>
+      <STitle>{lang==="it"?"Impostazioni":"Settings"}</STitle>
       <Card style={{ padding:"4px 16px" }}>
-        {[{icon:"🌐",label:"Lingua",value:"Italiano"},{icon:"🔒",label:"Privacy",value:""},{icon:"❓",label:"Centro Assistenza",value:""}].map((s,i) => <div key={i} style={{ display:"flex", alignItems:"center", gap:12, padding:"14px 0", borderBottom:i<2?`1px solid ${C.cream}`:"none", cursor:"pointer" }}><span style={{ fontSize:18 }}>{s.icon}</span><div style={{ flex:1 }}><h4 style={{ fontSize:13, color:C.dk, fontWeight:500 }}>{s.label}</h4></div>{s.value && <span style={{ fontSize:12, color:C.muted }}>{s.value}</span>}<span style={{ color:C.muted, fontSize:14 }}>›</span></div>)}
+        <div onClick={() => setLang(lang==="it"?"en":"it")} style={{ display:"flex", alignItems:"center", gap:12, padding:"14px 0", borderBottom:`1px solid ${C.cream}`, cursor:"pointer" }}>
+          <span style={{ fontSize:18 }}>🌐</span><div style={{ flex:1 }}><h4 style={{ fontSize:13, color:C.dk, fontWeight:500 }}>{t.lang}</h4></div>
+          <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <span style={{ fontSize:12, fontWeight:lang==="it"?700:400, color:lang==="it"?C.terra:C.muted }}>IT</span>
+            <div style={{ width:36, height:20, borderRadius:10, background:lang==="en"?C.terra:C.creamDk, position:"relative", transition:"background .3s" }}><div style={{ width:16, height:16, borderRadius:"50%", background:"#fff", position:"absolute", top:2, left:lang==="en"?18:2, transition:"left .3s", boxShadow:"0 1px 3px rgba(0,0,0,0.2)" }}/></div>
+            <span style={{ fontSize:12, fontWeight:lang==="en"?700:400, color:lang==="en"?C.terra:C.muted }}>EN</span>
+          </div>
+        </div>
+        {[{icon:"🔒",label:lang==="it"?"Privacy":"Privacy"},{icon:"❓",label:lang==="it"?"Centro Assistenza":"Help Center"}].map((s,i) => <div key={i} style={{ display:"flex", alignItems:"center", gap:12, padding:"14px 0", borderBottom:i<1?`1px solid ${C.cream}`:"none", cursor:"pointer" }}><span style={{ fontSize:18 }}>{s.icon}</span><div style={{ flex:1 }}><h4 style={{ fontSize:13, color:C.dk, fontWeight:500 }}>{s.label}</h4></div><span style={{ color:C.muted, fontSize:14 }}>›</span></div>)}
       </Card>
       <button style={{ width:"100%", padding:14, borderRadius:R.md, border:`1.5px solid #E57373`, background:"transparent", color:"#E57373", fontFamily:sans, fontSize:14, fontWeight:600, cursor:"pointer", marginTop:8, marginBottom:10, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>{Ico.sm("logout","#E57373")} Esci dall'Account</button>
     </div>
@@ -705,7 +1133,9 @@ const ProfilePage = () => {
 
 // ========== RESERVATION PAGE ==========
 const ReservePage = () => {
-  const [time, setTime] = useState("19:30");const [guests, setGuests] = useState(2);const [occasion, setOccasion] = useState("Anniversario");const [showSummary, setShowSummary] = useState(false);const [showMenu, setShowMenu] = useState(false);const [selMenu, setSelMenu] = useState(null);const [confirmed, setConfirmed] = useState(false);
+  const todayStr = new Date().toISOString().split("T")[0];
+  const formatDateIT = (d) => { const [y,m,dd] = d.split("-"); const months=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"]; return `${parseInt(dd)} ${months[parseInt(m)-1]} ${y}`; };
+  const [date, setDate] = useState(todayStr);const [time, setTime] = useState("19:30");const [guests, setGuests] = useState(2);const [occasion, setOccasion] = useState("Anniversario");const [showSummary, setShowSummary] = useState(false);const [showMenu, setShowMenu] = useState(false);const [selMenu, setSelMenu] = useState(null);const [confirmed, setConfirmed] = useState(false);
   const times = ["12:00","12:30","13:00","13:30","19:30","20:00","20:30","21:00"];const disabled = ["13:30"];const occasions = [{icon:"🎂",label:"Compleanno"},{icon:"💑",label:"Anniversario"},{icon:"💼",label:"Business"},{icon:"🎉",label:"Festa"}];
   const suggestion = null;
   const lbl = {display:"flex",alignItems:"center",gap:8,fontSize:13,fontWeight:600,color:C.dk,marginBottom:8};const inp = {width:"100%",padding:"14px 16px",borderRadius:R.sm,border:`1.5px solid ${C.creamDk}`,background:C.card,fontFamily:sans,fontSize:14,color:C.dk,outline:"none",boxSizing:"border-box"};
@@ -714,7 +1144,7 @@ const ReservePage = () => {
     <div>
       <PageHead title="Prenota un Tavolo" sub="Scegli data, orario e numero di ospiti"/>
       <Card accent style={{ padding:20 }}>
-        <div style={{ marginBottom:18 }}><div style={lbl}>{Ico.sm("cal")} Data</div><input type="date" defaultValue="2026-03-14" style={inp}/></div>
+        <div style={{ marginBottom:18 }}><div style={lbl}>{Ico.sm("cal")} Data</div><input type="date" value={date} min={todayStr} onChange={e=>setDate(e.target.value)} style={inp}/></div>
         <div style={{ marginBottom:18 }}><div style={lbl}>{Ico.sm("clock")} Orario</div><div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:8 }}>{times.map(t => {const dis=disabled.includes(t);const act=t===time;return <button key={t} onClick={() => !dis&&setTime(t)} style={{ padding:"10px 4px", borderRadius:R.sm, border:`1.5px solid ${act?C.terra:C.creamDk}`, background:act?C.terra:C.card, textAlign:"center", fontSize:13, fontWeight:500, color:act?"#fff":dis?C.muted:C.lt, cursor:dis?"not-allowed":"pointer", opacity:dis?.35:1, fontFamily:sans }}>{t}</button>;})}</div></div>
         <div style={{ marginBottom:18 }}><div style={lbl}>{Ico.sm("users")} Ospiti</div><div style={{ display:"flex", alignItems:"center", gap:20 }}><button onClick={() => setGuests(Math.max(1,guests-1))} style={{ width:40, height:40, borderRadius:"50%", border:`1.5px solid ${C.creamDk}`, background:C.card, color:C.dk, fontSize:20, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>−</button><span style={{ fontSize:28, fontWeight:600, fontFamily:serif, color:C.dk, minWidth:40, textAlign:"center" }}>{guests}</span><button onClick={() => setGuests(Math.min(12,guests+1))} style={{ width:40, height:40, borderRadius:"50%", border:`1.5px solid ${C.creamDk}`, background:C.card, color:C.dk, fontSize:20, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>+</button></div></div>
         <div style={{ marginBottom:18 }}><div style={lbl}>{Ico.sm("heart")} Occasione</div><div style={{ display:"flex", flexWrap:"wrap", gap:8 }}>{occasions.map(o => <Pill key={o.label} active={occasion===o.label} onClick={() => setOccasion(o.label)}>{o.icon} {o.label}</Pill>)}</div></div>
@@ -723,7 +1153,7 @@ const ReservePage = () => {
       </Card>
       <div style={{ marginBottom:14 }}><button onClick={() => setShowMenu(!showMenu)} style={{ width:"100%", display:"flex", alignItems:"center", justifyContent:"space-between", padding:"14px 16px", background:C.card, borderRadius:R.md, border:`1.5px solid ${C.creamDk}`, cursor:"pointer", fontFamily:sans, boxShadow:"0 2px 8px rgba(44,24,16,0.06)" }}><div style={{ display:"flex", alignItems:"center", gap:10 }}><span style={{ fontSize:18 }}>🍽️</span><div style={{ textAlign:"left" }}><h4 style={{ fontSize:13, color:C.dk, fontWeight:600 }}>Pre-ordina Menu Degustazione</h4><p style={{ fontSize:11, color:C.muted }}>Opzionale — per occasioni speciali</p></div></div><span style={{ fontSize:18, color:C.muted, transform:showMenu?"rotate(180deg)":"rotate(0)", transition:"transform .3s" }}>▾</span></button>{showMenu && <div style={{ marginTop:8 }}>{degustazione.map((m,i) => <button key={i} onClick={() => setSelMenu(selMenu===i?null:i)} style={{ width:"100%", display:"flex", justifyContent:"space-between", alignItems:"center", padding:"14px 16px", background:selMenu===i?C.terraBg:C.card, borderRadius:R.sm, border:`1.5px solid ${selMenu===i?C.terra:C.creamDk}`, cursor:"pointer", fontFamily:sans, marginBottom:6, textAlign:"left" }}><div><h4 style={{ fontSize:13, fontWeight:600, color:selMenu===i?C.terra:C.dk }}>{m.name}</h4><p style={{ fontSize:11, color:C.lt }}>{m.desc}</p></div><span style={{ fontSize:15, fontWeight:700, color:C.terra, whiteSpace:"nowrap" }}>{m.price}</span></button>)}</div>}</div>
       <button onClick={() => setShowSummary(true)} style={{ width:"100%", padding:16, border:"none", borderRadius:R.md, background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:15, fontWeight:600, cursor:"pointer", boxShadow:"0 4px 16px rgba(194,112,58,0.3)" }}>Conferma Prenotazione</button>
-      {showSummary && <div style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:200, padding:20 }}><div style={{ background:C.bg, borderRadius:R.lg, padding:24, width:"100%", maxWidth:350 }}><h3 style={{ fontFamily:serif, fontSize:20, color:C.dk, marginBottom:16, textAlign:"center" }}>Riepilogo Prenotazione</h3>{[{l:"Data",v:"14 Marzo 2026"},{l:"Orario",v:time},{l:"Ospiti",v:`${guests} persone`},{l:"Occasione",v:occasion},...(selMenu!==null?[{l:"Menu",v:degustazione[selMenu].name}]:[])].map((row,i) => <div key={i} style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", borderBottom:`1px solid ${C.cream}`, fontSize:13 }}><span style={{ color:C.lt }}>{row.l}</span><span style={{ color:C.dk, fontWeight:500 }}>{row.v}</span></div>)}<div style={{ display:"flex", gap:10, marginTop:20 }}><button onClick={() => setShowSummary(false)} style={{ flex:1, padding:12, borderRadius:R.sm, border:`1.5px solid ${C.creamDk}`, background:"transparent", fontFamily:sans, fontSize:13, cursor:"pointer", color:C.lt }}>Modifica</button><button onClick={() => { setConfirmed(true); setTimeout(() => { setConfirmed(false); setShowSummary(false); }, 3000); }} style={{ flex:1, padding:12, borderRadius:R.sm, border:"none", background:confirmed?"linear-gradient(135deg,#7D8B6A,#5C6E4A)":`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:13, fontWeight:600, cursor:"pointer" }}>{confirmed?"✓ Confermata!":"Conferma"}</button></div><p style={{ textAlign:"center", fontSize:11, color:C.muted, marginTop:12 }}>📅 Aggiungi al Calendario</p></div></div>}
+      {showSummary && <div style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.5)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:200, padding:20 }}><div style={{ background:C.bg, borderRadius:R.lg, padding:24, width:"100%", maxWidth:350 }}><h3 style={{ fontFamily:serif, fontSize:20, color:C.dk, marginBottom:16, textAlign:"center" }}>Riepilogo Prenotazione</h3>{[{l:"Data",v:formatDateIT(date)},{l:"Orario",v:time},{l:"Ospiti",v:`${guests} persone`},{l:"Occasione",v:occasion},...(selMenu!==null?[{l:"Menu",v:degustazione[selMenu].name}]:[])].map((row,i) => <div key={i} style={{ display:"flex", justifyContent:"space-between", padding:"8px 0", borderBottom:`1px solid ${C.cream}`, fontSize:13 }}><span style={{ color:C.lt }}>{row.l}</span><span style={{ color:C.dk, fontWeight:500 }}>{row.v}</span></div>)}<div style={{ display:"flex", gap:10, marginTop:20 }}><button onClick={() => setShowSummary(false)} style={{ flex:1, padding:12, borderRadius:R.sm, border:`1.5px solid ${C.creamDk}`, background:"transparent", fontFamily:sans, fontSize:13, cursor:"pointer", color:C.lt }}>Modifica</button><button onClick={() => { setConfirmed(true); setTimeout(() => { setConfirmed(false); setShowSummary(false); }, 3000); }} style={{ flex:1, padding:12, borderRadius:R.sm, border:"none", background:confirmed?"linear-gradient(135deg,#7D8B6A,#5C6E4A)":`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:13, fontWeight:600, cursor:"pointer" }}>{confirmed?"✓ Confermata!":"Conferma"}</button></div><p style={{ textAlign:"center", fontSize:11, color:C.muted, marginTop:12 }}>📅 Aggiungi al Calendario</p></div></div>}
       <Card style={{ marginTop:16, background:C.cardAlt, textAlign:"center", padding:14 }}><p style={{ fontSize:12, color:C.sage }}>🌿 Cancellazione gratuita fino a 24h prima</p></Card>
     </div>
   );
@@ -744,7 +1174,14 @@ const ContactPage = () => {
       {contacts.map((c,i) => <div key={i} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 16px", background:C.card, borderRadius:R.md, boxShadow:"0 2px 8px rgba(44,24,16,0.06)", marginBottom:10, borderLeft:`3px solid ${C.terra}` }}><IconCircle>{c.icon}</IconCircle><div><h4 style={{ fontSize:11, color:C.muted, fontWeight:500, textTransform:"uppercase", letterSpacing:.5, marginBottom:2 }}>{c.label}</h4><p style={{ fontSize:14, color:C.dk, fontWeight:500 }}>{c.value}</p></div></div>)}
       <div style={{ display:"flex", justifyContent:"center", gap:16, margin:"20px 0" }}>{["IG","FB","YT"].map((s,i) => <div key={i} style={{ width:48, height:48, borderRadius:"50%", border:`1.5px solid ${C.creamDk}`, background:C.card, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:13, fontWeight:600, color:C.med }}>{s}</div>)}</div>
       <div style={{ background:C.cardAlt, borderRadius:R.md, padding:18 }}><h4 style={{ fontFamily:serif, fontSize:16, color:C.dk, marginBottom:12, display:"flex", alignItems:"center", gap:8 }}>{Ico.sm("clock")} Orari di Apertura</h4>{hours.map((h,i) => <div key={i} style={{ display:"flex", justifyContent:"space-between", padding:"6px 0", fontSize:13, borderBottom:i<hours.length-1?`1px solid ${C.cream}`:"none" }}><span style={{ color:C.dk, fontWeight:500 }}>{h.day}</span><span style={{ color:C.sage, fontWeight:500, fontSize:11 }}>{h.time}</span></div>)}</div>
-      <div style={{ width:"100%", height:140, borderRadius:R.md, background:C.cream, marginTop:16, overflow:"hidden", position:"relative", display:"flex", alignItems:"center", justifyContent:"center" }}><div style={{ width:"100%", height:"100%", backgroundImage:`linear-gradient(rgba(194,112,58,0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(194,112,58,0.08) 1px,transparent 1px)`, backgroundSize:"30px 30px" }}/><div style={{ position:"absolute", width:22, height:22, background:C.terra, borderRadius:"50% 50% 50% 0", transform:"rotate(-45deg)", boxShadow:"0 2px 8px rgba(194,112,58,0.4)" }}/></div>
+      <a href="https://maps.google.com/?q=Via+del+Corso+42+Firenze" target="_blank" rel="noopener noreferrer" style={{ display:"block", width:"100%", height:160, borderRadius:R.md, background:C.cream, marginTop:16, overflow:"hidden", position:"relative", textDecoration:"none" }}>
+        <img src="https://maps.googleapis.com/maps/api/staticmap?center=Via+del+Corso+42,Firenze,Italy&zoom=16&size=600x300&maptype=roadmap&markers=color:red%7CVia+del+Corso+42,Firenze&style=feature:all%7Csaturation:-50&key=placeholder" alt="Mappa" style={{ width:"100%", height:"100%", objectFit:"cover" }} onError={(e)=>{e.target.style.display="none"}}/>
+        <div style={{ position:"absolute", inset:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", background:"rgba(253,246,238,0.85)" }}>
+          <div style={{ width:36, height:36, background:C.terra, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:8, boxShadow:"0 2px 8px rgba(194,112,58,0.4)" }}>{Ico.sm("pin","#fff")}</div>
+          <span style={{ fontSize:13, fontWeight:600, color:C.dk }}>Via del Corso 42, Firenze</span>
+          <span style={{ fontSize:11, color:C.terra, marginTop:4, fontWeight:500 }}>Apri in Google Maps →</span>
+        </div>
+      </a>
       <Divider/>
       <STitle mt={0}>🎁 Gift Card Digitale</STitle>
       <Card style={{ padding:18 }}><p style={{ fontSize:12, color:C.lt, marginBottom:12, lineHeight:1.5 }}>Regala un'esperienza culinaria indimenticabile.</p><div style={{ display:"grid", gridTemplateColumns:"repeat(4,1fr)", gap:8, marginBottom:12 }}>{giftAmounts.map(a => <button key={a} onClick={() => setGiftAmt(giftAmt===a?null:a)} style={{ padding:"12px 4px", borderRadius:R.sm, border:`1.5px solid ${giftAmt===a?C.terra:C.creamDk}`, background:giftAmt===a?C.terraBg:C.card, textAlign:"center", cursor:"pointer", fontFamily:sans }}><div style={{ fontSize:16, fontWeight:700, color:giftAmt===a?C.terra:C.dk }}>€{a}</div></button>)}</div>{giftAmt && <button style={{ width:"100%", padding:12, border:"none", borderRadius:R.sm, background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:13, fontWeight:600, cursor:"pointer" }}>Acquista Gift Card — €{giftAmt}</button>}</Card>
@@ -757,28 +1194,82 @@ const ContactPage = () => {
   );
 };
 
+// ========== WELCOME SCREEN ==========
+const WelcomeScreen = ({ onClose }) => {
+  const [step, setStep] = useState(0);
+  const steps = [
+    { icon:"🌿", title:"Benvenuto da Terra", desc:"Scopri i sapori autentici della tradizione toscana, dal nostro giardino alla tua tavola." },
+    { icon:"📖", title:"Esplora il Menu", desc:"Sfoglia i nostri piatti, filtra per preferenze alimentari e scopri gli abbinamenti vini." },
+    { icon:"🛒", title:"Ordina & Prenota", desc:"Aggiungi al carrello, ordina al tavolo o da asporto, e prenota il tuo tavolo preferito." },
+  ];
+  const s = steps[step];
+  return (
+    <div style={{ position:"fixed", inset:0, background:C.bg, zIndex:300, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:40 }}>
+      <div style={{ fontSize:64, marginBottom:24 }}>{s.icon}</div>
+      <h2 style={{ fontFamily:serif, fontSize:26, color:C.dk, textAlign:"center", marginBottom:8 }}>{s.title}</h2>
+      <p style={{ fontSize:14, color:C.lt, textAlign:"center", lineHeight:1.6, maxWidth:280, marginBottom:32 }}>{s.desc}</p>
+      <div style={{ display:"flex", gap:8, marginBottom:32 }}>{steps.map((_,i) => <div key={i} style={{ width:i===step?24:8, height:8, borderRadius:4, background:i===step?C.terra:C.creamDk, transition:"all .3s" }}/>)}</div>
+      {step < steps.length - 1 ? (
+        <div style={{ display:"flex", gap:12, width:"100%", maxWidth:280 }}>
+          <button onClick={onClose} style={{ flex:1, padding:14, borderRadius:R.md, border:`1.5px solid ${C.creamDk}`, background:"transparent", fontFamily:sans, fontSize:14, color:C.lt, cursor:"pointer" }}>Salta</button>
+          <button onClick={() => setStep(step+1)} style={{ flex:1, padding:14, borderRadius:R.md, border:"none", background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:14, fontWeight:600, cursor:"pointer" }}>Avanti</button>
+        </div>
+      ) : (
+        <button onClick={onClose} style={{ width:"100%", maxWidth:280, padding:16, borderRadius:R.md, border:"none", background:`linear-gradient(135deg,${C.terra},${C.terraDk})`, color:"#fff", fontFamily:sans, fontSize:15, fontWeight:600, cursor:"pointer", boxShadow:"0 4px 16px rgba(194,112,58,0.3)" }}>Inizia ad Esplorare</button>
+      )}
+    </div>
+  );
+};
+
 // ========== MAIN APP ==========
+function LangProvider({ children }) {
+  const [lang, setLang] = useState(() => { try { return localStorage.getItem("terra_lang")||"it"; } catch { return "it"; } });
+  useEffect(() => { try { localStorage.setItem("terra_lang", lang); } catch {} }, [lang]);
+  return <LangCtx.Provider value={{ lang, setLang }}>{children}</LangCtx.Provider>;
+}
+
 export default function TerraApp() {
   const [tab, setTab] = useState(0);
+  const [showWelcome, setShowWelcome] = useState(() => { try { return !localStorage.getItem("terra_welcomed"); } catch { return false; } });
   const tabIcons = [Ico.home, Ico.menu, Ico.user, Ico.cart, Ico.cal, Ico.pin];
-  const tabLabels = ["Home","Menu","Profilo","Carrello","Prenota","Contatti"];
   const scrollRef = useRef(null);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [tab]);
+  const dismissWelcome = () => { setShowWelcome(false); try { localStorage.setItem("terra_welcomed","1"); } catch {} };
 
   return (
-    <CartProvider>
-      <TerraInner tab={tab} setTab={setTab} scrollRef={scrollRef} tabIcons={tabIcons} tabLabels={tabLabels}/>
-    </CartProvider>
+    <LangProvider>
+      <FavProvider>
+        <CartProvider>
+          <ToastProvider>
+            {showWelcome && <WelcomeScreen onClose={dismissWelcome}/>}
+            <TerraInner tab={tab} setTab={setTab} scrollRef={scrollRef} tabIcons={tabIcons}/>
+          </ToastProvider>
+        </CartProvider>
+      </FavProvider>
+    </LangProvider>
   );
 }
 
-function TerraInner({ tab, setTab, scrollRef, tabIcons, tabLabels }) {
+function TerraInner({ tab, setTab, scrollRef, tabIcons }) {
   const { count } = useCart();
+  const { lang } = useLang();
+  const t = T[lang];
+  const tabLabels = [t.home, t.menu, t.profile, t.cart, t.reserve, t.contacts];
+  const [scrolled, setScrolled] = useState(false);
+  const handleScroll = useCallback((e) => { setScrolled(e.target.scrollTop > 50); }, []);
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"100vh", width:"100%", maxWidth:430, margin:"0 auto", background:C.bg, fontFamily:sans, overflow:"hidden" }}>
+    <div style={{ display:"flex", flexDirection:"column", height:"100vh", width:"100%", maxWidth:430, margin:"0 auto", background:C.bg, fontFamily:sans, overflow:"hidden", position:"relative" }}>
+      <style dangerouslySetInnerHTML={{ __html: animStyles }}/>
       <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
-      <div ref={scrollRef} style={{ flex:1, overflowY:"auto", overflowX:"hidden", padding:"16px 20px 24px", WebkitOverflowScrolling:"touch" }}>
+      {/* Glassmorphism header */}
+      <div style={{ position:"absolute", top:0, left:0, right:0, zIndex:100, padding:"10px 20px", display:"flex", alignItems:"center", justifyContent:"space-between", background:scrolled?"rgba(253,246,238,0.85)":"transparent", backdropFilter:scrolled?"blur(12px) saturate(1.4)":"none", WebkitBackdropFilter:scrolled?"blur(12px) saturate(1.4)":"none", borderBottom:scrolled?`1px solid rgba(245,230,211,0.6)`:"none", transition:"all .35s ease", maxWidth:430, margin:"0 auto", boxSizing:"border-box" }}>
+        <h1 style={{ fontFamily:serif, fontSize:scrolled?18:0, fontWeight:700, color:C.dk, transition:"font-size .35s, opacity .35s", opacity:scrolled?1:0, letterSpacing:1 }}>TERRA</h1>
+        {scrolled && count>0 && <div onClick={() => setTab(3)} style={{ display:"flex", alignItems:"center", gap:6, cursor:"pointer", padding:"4px 12px", borderRadius:20, background:C.terraBg }}>
+          {Ico.sm("cart",C.terra)}<span style={{ fontSize:12, fontWeight:700, color:C.terra }}>{count}</span>
+        </div>}
+      </div>
+      <div ref={scrollRef} onScroll={handleScroll} style={{ flex:1, overflowY:"auto", overflowX:"hidden", padding:"16px 20px 24px", WebkitOverflowScrolling:"touch" }}>
         {tab===0 && <HomePage onNav={setTab}/>}
         {tab===1 && <MenuPage onNav={setTab}/>}
         {tab===2 && <ProfilePage/>}
@@ -786,15 +1277,15 @@ function TerraInner({ tab, setTab, scrollRef, tabIcons, tabLabels }) {
         {tab===4 && <ReservePage/>}
         {tab===5 && <ContactPage/>}
       </div>
-      <div style={{ display:"flex", justifyContent:"space-around", alignItems:"flex-start", paddingTop:8, height:64, flexShrink:0, background:C.bg }}>
+      <div style={{ display:"flex", justifyContent:"space-around", alignItems:"flex-start", paddingTop:10, height:68, flexShrink:0, background:C.bg, borderTop:`1px solid ${C.cream}` }}>
         {tabLabels.map((l,i) => (
-          <button key={i} onClick={() => setTab(i)} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:2, cursor:"pointer", border:"none", background:"none", padding:"2px 6px", position:"relative" }}>
-            {tabIcons[i](tab===i)}
-            {/* Cart badge */}
+          <button key={i} onClick={() => setTab(i)} style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:3, cursor:"pointer", border:"none", background:"none", padding:"2px 8px", position:"relative", transition:"transform .15s", transform:tab===i?"scale(1.05)":"scale(1)" }}>
+            <div style={{ transition:"all .2s", transform:tab===i?"translateY(-2px)":"translateY(0)" }}>{tabIcons[i](tab===i)}</div>
             {i===3 && count>0 && (
-              <div style={{ position:"absolute", top:-2, right:0, minWidth:18, height:18, borderRadius:9, background:"#E53935", display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:700, color:"#fff", padding:"0 4px" }}>{count}</div>
+              <div style={{ position:"absolute", top:-4, right:0, minWidth:18, height:18, borderRadius:9, background:"#E53935", display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:700, color:"#fff", padding:"0 4px", boxShadow:"0 2px 6px rgba(229,57,53,0.3)" }}>{count}</div>
             )}
-            <span style={{ fontSize:9, fontWeight:tab===i?600:500, letterSpacing:.2, color:tab===i?C.terra:C.muted }}>{l}</span>
+            <span style={{ fontSize:9, fontWeight:tab===i?700:500, letterSpacing:.3, color:tab===i?C.terra:C.muted, transition:"color .2s" }}>{l}</span>
+            {tab===i && <div style={{ width:4, height:4, borderRadius:2, background:C.terra, marginTop:-1 }}/>}
           </button>
         ))}
       </div>
